@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Semakan Markah Peperiksaan - SMK Selirik, Kapit 2026</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <style>
+        /* CSS Utama */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            /* Latar belakang biru lembut gradient */
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Styling */
+        header {
+            /* Night Blue purely berwarna (#151B54) */
+            background-color: #151B54;
+            /* Corak abstrak korporat yang elegant menggunakan CSS */
+            background-image: repeating-linear-gradient(45deg, rgba(255,255,255, 0.03) 0px, rgba(255,255,255, 0.03) 1px,transparent 1px, transparent 12px), linear-gradient(120deg, rgba(255,255,255, 0.05) 0%, rgba(255,255,255,0) 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        header .school-logo {
+            max-width: 70px;
+            height: auto;
+        }
+
+        header .header-text h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+        }
+
+        header .header-text h2 {
+            font-size: 1rem;
+            font-weight: normal;
+            opacity: 0.9;
+        }
+
+        /* Main Content Styling */
+        main {
+            flex: 1;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        /* Form Styling */
+        .search-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-group label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+            color: #151B54;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #bbdefb;
+        }
+
+        .btn {
+            background-color: #151B54;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background-color: #202b7a;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Loading Spinner */
+        #loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+            color: #151B54;
+            font-weight: bold;
+        }
+
+        #errorStatus {
+            display: none;
+            background-color: #ffcdd2;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* Result Display Styling */
+        #resultArea {
+            display: none;
+        }
+
+        .student-info {
+            border-bottom: 2px solid #bbdefb;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .student-info div {
+            flex: 1 1 200px;
+        }
+
+        .student-info p {
+            margin: 5px 0;
+        }
+
+        .student-info strong {
+            color: #151B54;
+        }
+
+        /* Table Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        table th {
+            background-color: #151B54;
+            color: white;
+        }
+
+        table tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        
+        table th.text-center, table td.text-center {
+            text-align: center;
+        }
+
+        /* Summary Styling */
+        .summary-section {
+            margin-top: 20px;
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #151B54;
+        }
+        
+        .summary-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .summary-grid div {
+            flex: 1 1 45%;
+        }
+
+        .summary-section h4 {
+            margin-bottom: 10px;
+            color: #151B54;
+        }
+
+        .teacher-comment {
+            margin-top: 15px;
+            font-style: italic;
+            color: #555;
+        }
+
+        /* Print Actions */
+        .print-actions {
+            margin-top: 20px;
+            text-align: right;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        .btn-print {
+            background-color: #43a047;
+        }
+        .btn-print:hover {
+            background-color: #388e3c;
+        }
+
+        /* Footer Styling */
+        footer {
+            background-color: #151B54;
+            color: rgba(255,255,255,0.7);
+            text-align: center;
+            padding: 15px;
+            margin-top: auto;
+            font-size: 0.8rem;
+        }
+
+        /* Media Query untuk Mobile (lebih kecil daripada tablet) */
+        @media print {
+            /* Sembunyikan semua elemen kecuali area keputusan */
+            body, main, .search-form-card, header, footer, .print-actions {
+                background: white !important;
+                visibility: hidden;
+            }
+            #resultArea {
+                visibility: visible;
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                display: block !important;
+            }
+            .card {
+                box-shadow: none;
+                border: none;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            
+            /* Masukkan header cetakan */
+            #printHeader {
+                display: block !important;
+                width: 100%;
+                margin-bottom: 20px;
+                text-align: center;
+            }
+            #printHeader img {
+                width: 100%; /* Memenuhi ruangan header dokumen */
+                height: auto;
+                max-height: 150px;
+            }
+            
+            @page {
+                size: A4 portrait;
+                margin: 1cm;
+            }
+            
+            /* Pastikan muat satu muka surat */
+            .student-info, table, .summary-section {
+                page-break-inside: avoid;
+            }
+        }
+        
+        @media screen and (max-width: 600px) {
+            header {
+                flex-direction: column;
+                gap: 5px;
+            }
+            
+            header .school-logo {
+                max-width: 50px;
+            }
+
+            header .header-text h1 {
+                font-size: 1.2rem;
+            }
+            header .header-text h2 {
+                font-size: 0.9rem;
+            }
+
+            main {
+                padding: 10px;
+            }
+
+            .card {
+                padding: 15px;
+            }
+            
+            table th, table td {
+                padding: 8px;
+                font-size: 0.8rem;
+            }
+            
+            .summary-grid div {
+                flex: 1 1 100%;
+            }
+            
+            .student-info div {
+                flex: 1 1 100%;
+            }
+        }
+        
+        #printHeader {
+            display: none;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <img src="https://i.ibb.co/VYSKMXf1/Logo-Selirik.png" alt="Logo SMK Selirik" class="school-logo">
+    <div class="header-text">
+        <h1>SMK SELIRIK, KAPIT</h1>
+        <h2>Tahun 2026</h2>
+        <h2>Peperiksaan Pertengahan 1 (Mac)</h2>
+    </div>
+</header>
+
+<main>
+    <div id="errorStatus"></div>
+    
+    <div class="card search-form-card">
+        <div class="search-form">
+            <div class="form-group">
+                <label for="tingkatan">Pilih Tingkatan:</label>
+                <select id="tingkatan" required>
+                    <option value="">--Sila Pilih--</option>
+                    <option value="1">Tingkatan 1</option>
+                    <option value="2">Tingkatan 2</option>
+                    <option value="3">Tingkatan 3</option>
+                    <option value="4">Tingkatan 4</option>
+                    <option value="5">Tingkatan 5</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="icNumber">No. Kad Pengenalan (tanpa '-') :</label>
+                <input type="text" id="icNumber" placeholder="Contoh: 090101131234" required pattern="\d{12}" maxlength="12">
+            </div>
+            
+            <button class="btn" id="submitBtn">Semak Keputusan</button>
+        </div>
+    </div>
+    
+    <div id="loading">Sila tunggu, sedang memuat turun data...</div>
+    
+    <div id="resultArea">
+        <div class="card">
+            <div id="printHeader">
+                <img src="https://i.ibb.co/670hn3CB/smk-selirik.png" alt="Header Slip Keputusan">
+            </div>
+
+            <div class="student-info" id="studentDetails">
+                </div>
+            
+            <h3>Rekod Markah</h3>
+            <div id="resultsTableContainer">
+                <table id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>BIL</th>
+                            <th>MATA PELAJARAN</th>
+                            <th class="text-center">MARKAH</th>
+                            <th class="text-center">GRED</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        </tbody>
+                </table>
+            </div>
+            
+            <div class="summary-section" id="overallSummary">
+                </div>
+            
+            <div class="print-actions">
+                <button class="btn print-actions" style="background-color: #ddd; color: #333;" id="backBtn">Kembali</button>
+                <button class="btn btn-print print-actions" id="printBtn">Cetak Slip</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer>
+    <p>hakcipta NDJE@Selirik, Kapit 2026</p>
+</footer>
+
+<script>
+    // Konfigurasi URL CSV mengikut tingkatan
+    // Sila sahkan gid dalam pautan jika T1, T2, T3 menggunakan data berbeza
+    const csvUrls = {
+        '1': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS9ngcL37KMX8ZDsGKomo7Lv6yowNqFdcWciJuvS1UkUU6aFHI_VKuFDLP1d0fKtMlXTW8APMYD38xZ/pub?gid=1419213935&single=true&output=csv',
+        '2': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSD6QwXil_0_gA0OBb2t82FneuCt68Sp7P9-He4zyBPEoaVHkJent8hiCSFPa33F-AEmR9BgeEogpt-/pub?gid=1419213935&single=true&output=csv',
+        '3': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQg40cTCNS7MVyZVA3-8sZkbNtVT_Db9abxz6xhv1ccZ5ZksWIy0qyn8y30lqxG9G9YN1TOMBXF7WCY/pub?gid=1419213935&single=true&output=csv',
+        '4': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR831uDWcPfxf9zOj-mekolv_DMkdsYRMdVsxoLcKqwL88z-tetvP57ti5wB5M2dYIXYVZf9eX7R6Q8/pub?gid=1615224868&single=true&output=csv',
+        '5': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRq9lzeK5sombRvA2WRgEYGygUdZwEfifZHVy4IMZiRD7c-yll60qkA4pXeBBocqJsRV6GpM1uazU_B/pub?gid=1615224868&single=true&output=csv'
+    };
+
+    // Fungsi utiliti untuk mendapatkan indeks kolum berdasarkan huruf (A=0, B=1, ... AA=26)
+    function colLetterToNumber(letter) {
+        letter = letter.toUpperCase();
+        let num = 0;
+        for (let i = 0; i < letter.length; i++) {
+            num = num * 26 + (letter.charCodeAt(i) - 64);
+        }
+        return num - 1; // 0-indexed
+    }
+
+    // Pemetaan kolum data pelajar MESTI dari MASTER sheet
+    const studentColsMaster = {
+        ic: colLetterToNumber('B'), // Kolum B No. Kad Pengenalan
+        name: colLetterToNumber('C'), // Kolum C Nama
+        className: colLetterToNumber('D') // Kolum D Nama Kelas
+    };
+
+    // Struktur subjek T1-T3
+    const subjectMappingsLower = [
+        { name: "BAHASA MELAYU", mark: 'E', grade: 'F' },
+        { name: "ENGLISH LANGUAGE", mark: 'G', grade: 'H' },
+        { name: "MATEMATIK", mark: 'I', grade: 'J' },
+        { name: "SEJARAH", mark: 'K', grade: 'L' },
+        { name: "SAINS", mark: 'M', grade: 'N' },
+        { name: "GEOGRAFI", mark: 'O', grade: 'P' },
+        { name: "BAHASA IBAN", mark: 'Q', grade: 'R' },
+        { name: "PENDIDIKAN MORAL", mark: 'S', grade: 'T' },
+        { name: "PENDIDIKAN ISLAM", mark: 'U', grade: 'V' },
+        { name: "REKA BENTUK & TEKNOLOGI", mark: 'W', grade: 'X' },
+        { name: "ASAS SAINS KOMPUTER", mark: 'Y', grade: 'Z' },
+        { name: "PENDIDIKAN SENI VISUAL", mark: 'AA', grade: 'AB' },
+        { name: "PENDIDIKAN JASAMANI & PENDIDIKAN KESIHATAN", mark: 'AO', grade: 'AP' }
+    ].map(m => ({...m, mark: colLetterToNumber(m.mark), grade: colLetterToNumber(m.grade)}));
+
+    // Struktur subjek T4-T5
+    const subjectMappingsUpper = [
+        { name: "BAHASA MELAYU", mark: 'E', grade: 'F' },
+        { name: "SEJARAH", mark: 'G', grade: 'H' },
+        { name: "ENGLISH LANGUAGE", mark: 'I', grade: 'J' },
+        { name: "MATEMATIK/MATHEMATICS", mark: 'K', grade: 'L' },
+        { name: "PENDIDIKAN MORAL", mark: 'M', grade: 'N' },
+        { name: "PENDIDIKAN ISLAM", mark: 'O', grade: 'P' },
+        { name: "SAINS", mark: 'Q', grade: 'R' },
+        { name: "PENDIDIKAN SENI VISUAL", mark: 'S', grade: 'T' },
+        { name: "BAHASA IBAN", mark: 'U', grade: 'V' },
+        { name: "REKA CIPTA", mark: 'W', grade: 'X' },
+        { name: "PENGAJIAN PENIAGAAN", mark: 'Y', grade: 'Z' },
+        { name: "PHYSICS", mark: 'AA', grade: 'AB' },
+        { name: "CHEMISTRY", mark: 'AC', grade: 'AD' },
+        { name: "BIOLOGY", mark: 'AE', grade: 'AF' },
+        { name: "ADDITIONAL MATHEMATICS", mark: 'AG', grade: 'AH' },
+        { name: "SAINS KOMPUTER", mark: 'AI', grade: 'AJ' },
+        { name: "KIMPALAN ARKA & GAS", mark: 'AK', grade: 'AL' },
+        { name: "PENDIDIKAN JASMANI & PENDIDIKAN KESIHATAN", mark: 'BK', grade: 'BL' }
+    ].map(m => ({...m, mark: colLetterToNumber(m.mark), grade: colLetterToNumber(m.grade)}));
+
+    // Pemetaan Rumusan (Summary) T1-T3
+    const summaryColsLower = {
+        total: colLetterToNumber('BC'),
+        average: colLetterToNumber('BD'),
+        gp: colLetterToNumber('BE'),
+        analysis: colLetterToNumber('BH'), // Kolum BH Lulus
+        result: colLetterToNumber('BK'), // Kolum BK Keputusan
+        rankClass: colLetterToNumber('BG'),
+        rankForm: colLetterToNumber('BR'),
+        comment: colLetterToNumber('BI')
+    };
+
+    // Pemetaan Rumusan (Summary) T4-T5
+    const summaryColsUpper = {
+        total: colLetterToNumber('CA'),
+        average: colLetterToNumber('CB'),
+        gp: colLetterToNumber('CC'),
+        png: colLetterToNumber('CD'),
+        analysis: colLetterToNumber('CG'), // Kolum CG Lulus
+        result: colLetterToNumber('CE'), // Kolum CE Keputusan
+        rankClass: colLetterToNumber('CF'),
+        rankForm: colLetterToNumber('CX'),
+        comment: colLetterToNumber('CW')
+    };
+
+    // DOM Elements
+    const submitBtn = document.getElementById('submitBtn');
+    const tingkatanSelect = document.getElementById('tingkatan');
+    const icInput = document.getElementById('icNumber');
+    const loadingDiv = document.getElementById('loading');
+    const resultArea = document.getElementById('resultArea');
+    const formCard = document.querySelector('.search-form-card');
+    const detailsDiv = document.getElementById('studentDetails');
+    const tableBody = document.querySelector('#resultsTable tbody');
+    const summaryDiv = document.getElementById('overallSummary');
+    const backBtn = document.getElementById('backBtn');
+    const printBtn = document.getElementById('printBtn');
+    const errorStatus = document.getElementById('errorStatus');
+
+    // Event Listeners
+    submitBtn.addEventListener('click', performCheck);
+    backBtn.addEventListener('click', () => {
+        resultArea.style.display = 'none';
+        formCard.style.display = 'block';
+        errorStatus.style.display = 'none';
+    });
+    printBtn.addEventListener('click', () => {
+        window.print();
+    });
+
+    // Fungsi Utama Semakan
+    function performCheck() {
+        const tingkatan = tingkatanSelect.value;
+        const ic = icInput.value.trim();
+        errorStatus.style.display = 'none';
+        errorStatus.textContent = '';
+
+        // Validasi input
+        if (!tingkatan || !ic) {
+            alert('Sila pilih Tingkatan dan masukkan No. Kad Pengenalan.');
+            return;
+        }
+
+        if (ic.length !== 12 || !(/^\d+$/.test(ic))) {
+            alert('No. Kad Pengenalan mesti 12 digit tanpa simbol.');
+            return;
+        }
+
+        const csvUrl = csvUrls[tingkatan];
+        if (!csvUrl) {
+            alert('Pautan data tidak ditemui untuk tingkatan ini.');
+            return;
+        }
+
+        // Papar loading
+        loadingDiv.style.display = 'block';
+        submitBtn.disabled = true;
+
+        // Proses CSV menggunakan PapaParse
+        Papa.parse(csvUrl, {
+            download: true,
+            header: false, // Memandangkan gid diberikan, ia dianggap sudah menghala ke sheet tertentu
+            complete: function(results) {
+                loadingDiv.style.display = 'none';
+                submitBtn.disabled = false;
+                
+                if (results.data && results.data.length > 0) {
+                    findAndDisplayStudent(results.data, ic, tingkatan);
+                } else {
+                    displayError('Tiada data ditemui dalam sheet MASTER.');
+                }
+            },
+            error: function(err) {
+                loadingDiv.style.display = 'none';
+                submitBtn.disabled = false;
+                displayError('Gagal memuat turun data. Sila periksa sambungan internet.');
+                console.error('Error PapaParse:', err);
+            }
+        });
+    }
+
+    function findAndDisplayStudent(data, icInput, tingkatan) {
+        let studentRow = null;
+        
+        // Cari pelajar berdasarkan IC (Kolum B)
+        // Mula mencari dari baris ke-2 (assuming row 0 is header)
+        for (let i = 1; i < data.length; i++) {
+            const row = data[i];
+            if (row[studentColsMaster.ic] && row[studentColsMaster.ic].toString().trim() === icInput) {
+                studentRow = row;
+                break;
+            }
+        }
+
+        if (!studentRow) {
+            displayError('No. Kad Pengenalan tidak ditemui untuk Tingkatan ini.');
+            return;
+        }
+
+        // Sembunyikan borang, papar keputusan
+        formCard.style.display = 'none';
+        resultArea.style.display = 'block';
+
+        // 1. Papar Butiran Pelajar (MESTI diambil dari MASTER sheet)
+        detailsDiv.innerHTML = `
+            <div><strong>Nama Pelajar:</strong> ${studentRow[studentColsMaster.name] || 'N/A'}</div>
+            <div><strong>No. Kad Pengenalan:</strong> ${studentRow[studentColsMaster.ic]}</div>
+            <div><strong>Tingkatan:</strong> ${tingkatan}</div>
+            <div><strong>Kelas:</strong> ${studentRow[studentColsMaster.className] || 'N/A'}</div>
+        `;
+
+        // 2. Papar Rekod Markah
+        tableBody.innerHTML = '';
+        const isUpper = (tingkatan === '4' || tingkatan === '5');
+        const subjects = isUpper ? subjectMappingsUpper : subjectMappingsLower;
+        let bil = 1;
+
+        subjects.forEach(sub => {
+            const mark = studentRow[sub.mark];
+            const grade = studentRow[sub.grade];
+
+            // Papar hanya data yang ada markah dan sekiranya 'NULL' tidak perlu dipaparkan
+            if (mark && mark.toString().toUpperCase().trim() !== 'NULL' && mark.toString().trim() !== '') {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="text-center">${bil++}</td>
+                    <td>${sub.name}</td>
+                    <td class="text-center">${mark}</td>
+                    <td class="text-center"><strong>${grade || 'N/A'}</strong></td>
+                `;
+                tableBody.appendChild(tr);
+            }
+        });
+
+        if (bil === 1) {
+            tableBody.innerHTML = '<tr><td colspan="4" class="text-center">Tiada rekod markah yang sah untuk dipaparkan.</td></tr>';
+        }
+
+        // 3. Papar Rumusan Keseluruhan
+        const summary = isUpper ? summaryColsUpper : summaryColsLower;
+        
+        let gpText = isUpper ? 'Gred Purata (GP)' : 'Gred Purata (GP)'; // Boleh tukar wording jika perlu
+        
+        let specificSummary = '';
+        if (isUpper) {
+             specificSummary = `<div><strong>Purata Nilai Gred (PNG):</strong> ${studentRow[summary.png] || 'N/A'}</div>`;
+        }
+
+        summaryDiv.innerHTML = `
+            <h4>Rumusan</h4>
+            <div class="summary-grid">
+                <div><strong>Jumlah Markah:</strong> ${studentRow[summary.total] || 'N/A'}</div>
+                <div><strong>Purata Markah:</strong> ${studentRow[summary.average] || 'N/A'}</div>
+                <div><strong>${gpText}:</strong> ${studentRow[summary.gp] || 'N/A'}</div>
+                ${specificSummary}
+                <div><strong>Analisis Lulus:</strong> ${studentRow[summary.analysis] || 'N/A'}</div>
+                <div><strong>Keputusan:</strong> ${studentRow[summary.result] || 'N/A'}</div>
+                <div><strong>Kedudukan Dalam Kelas:</strong> ${studentRow[summary.rankClass] || 'N/A'}</div>
+                <div><strong>Kedudukan Dalam Tingkatan:</strong> ${studentRow[summary.rankForm] || 'N/A'}</div>
+            </div>
+            <p class="teacher-comment teacher-comment-card"><strong>Ulasan Guru Kelas:</strong> ${studentRow[summary.comment] || 'Tiada ulasan.'}</p>
+        `;
+    }
+
+    function displayError(message) {
+        errorStatus.textContent = message;
+        errorStatus.style.display = 'block';
+        window.scrollTo(0, 0);
+    }
+</script>
+
+</body>
+</html>
